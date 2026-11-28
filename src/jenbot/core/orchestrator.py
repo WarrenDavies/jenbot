@@ -32,7 +32,7 @@ class Orchestrator():
     def load_bot(self, config):
         bot_name = config["bot"]["name"].lower()
         BotClass = bot_registry[bot_name]
-        bot = BotClass(config["bot"], self.storage_manager, self.record_manager)
+        bot = BotClass(config["bot"], self.storage_manager, self.record_manager, self.conversation_manager)
         return bot
 
 

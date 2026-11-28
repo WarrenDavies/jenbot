@@ -25,12 +25,14 @@ def get_conversation_ids():
 
     query = """
         select 
-            conversations.conversation_id, latest_message_ts, message_count
+            conversations.conversation_id, 
+            coalesce(recent.latest_message_ts, conversations.record_created_time, 0) as latest_message_ts, 
+            coalesce(recent.message_count, 0) as message_count
         from 
             conversations
         left join 
             (
-                SELECT conversation_id, max(record_created_time) latest_message_ts, count(conversation_id) message_count -- row_number() over (partition by conversation_id order by record_created_time desc) rn
+                SELECT conversation_id, max(record_created_time) latest_message_ts, count(conversation_id) message_count
                 FROM messages
                 group by conversation_id
             ) as recent

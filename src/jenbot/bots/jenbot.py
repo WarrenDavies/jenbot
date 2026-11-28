@@ -15,9 +15,10 @@ from jenbot.bots.registry import register
 class Jenbot(BaseBot):
 
 
-    def __init__(self, config, storage_manager, record_manager):
+    def __init__(self, config, storage_manager, record_manager, conversation_manager):
         super().__init__(config)
         self.memory_manager = MemoryManager(config["memory"], storage_manager, record_manager)
+        self.conversation_manager = conversation_manager
         self.memory_config = {}
 
 
@@ -53,7 +54,10 @@ You can tell the user about these tools, but the user will have to request them 
     def generate(self, message):
         prompt = [self._get_system_prompt()]
 
-        recent_messages = self.memory_manager.get_recent_messages(message["conversation_id"])
+        recent_messages = self.conversation_manager.get_recent_messages(
+            message["conversation_id"],
+            self.config["conversation"]["max_messages_in_context"]    
+        )
 
         prompt.extend(recent_messages)
 

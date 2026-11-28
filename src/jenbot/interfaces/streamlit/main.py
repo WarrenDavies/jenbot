@@ -99,12 +99,21 @@ with st.sidebar:
     if st.sidebar.button("New Chat", key=f"New Chat", use_container_width=True):
         new_conversation_metadata = orchestrator.create_conversation()
         st.session_state.requested_conversation_id = new_conversation_metadata["conversation_id"]
+        st.session_state.conversations.insert(
+            0,
+            {
+                "conversation_id": new_conversation_metadata["conversation_id"],
+                "latest_message_ts": datetime.datetime.now().strftime("%Y%m%d%H%M%S"),
+                "message_count": 0,
+            }
+        ) 
         st.rerun()
 
     st.markdown("### 💬 Chats")
 
     conversation_text = st.empty()
 
+    # st.write(st.session_state.conversations)
     for conversation in st.session_state.conversations:
         conversation_id = conversation["conversation_id"]
         count = conversation["message_count"]

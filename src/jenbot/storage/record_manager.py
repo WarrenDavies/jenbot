@@ -20,7 +20,7 @@ class RecordManager():
 
     @staticmethod
     def create_timestamp_str():
-        return datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+        return datetime.datetime.now().strftime("%Y%m%d%H%M%S%f")
 
 
     def build_record(self, data, SchemaClass):
