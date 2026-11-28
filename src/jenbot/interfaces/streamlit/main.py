@@ -103,6 +103,7 @@ with st.sidebar:
             0,
             {
                 "conversation_id": new_conversation_metadata["conversation_id"],
+                "conversation_title": new_conversation_metadata["conversation_title"],
                 "latest_message_ts": datetime.datetime.now().strftime("%Y%m%d%H%M%S"),
                 "message_count": 0,
             }
@@ -116,10 +117,11 @@ with st.sidebar:
     # st.write(st.session_state.conversations)
     for conversation in st.session_state.conversations:
         conversation_id = conversation["conversation_id"]
+        conversation_title = conversation["conversation_title"]
         count = conversation["message_count"]
         is_active = st.session_state.active_conversation_id == conversation_id
 
-        label = f"{'▶ ' if is_active else ''}{conversation_id} ({count})"
+        label = f"{'▶ ' if is_active else ''}{conversation_title} ({count})"
 
         if st.sidebar.button(label, key=f"btn_{conversation_id}", use_container_width=True):
             st.session_state.requested_conversation_id = conversation_id
@@ -186,11 +188,11 @@ if prompt := st.chat_input("Say something"):
                 conversation["latest_message_ts"] = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
                 break
 
-        if st.session_state.active_conversation_id != st.session_state.conversations[0]["conversation_id"]:
-            st.session_state.conversations = sorted(
-                st.session_state.conversations, 
-                key=lambda x: x['latest_message_ts'],
-                reverse=True,
-            )
+        st.session_state.conversations = sorted(
+            st.session_state.conversations, 
+            key=lambda x: x['latest_message_ts'],
+            reverse=True,
+        )
+        st.rerun()
     
 

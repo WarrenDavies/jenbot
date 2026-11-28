@@ -27,7 +27,8 @@ def get_conversation_ids():
         select 
             conversations.conversation_id, 
             coalesce(recent.latest_message_ts, conversations.record_created_time, 0) as latest_message_ts, 
-            coalesce(recent.message_count, 0) as message_count
+            coalesce(recent.message_count, 0) as message_count,
+            conversation_title
         from 
             conversations
         left join 

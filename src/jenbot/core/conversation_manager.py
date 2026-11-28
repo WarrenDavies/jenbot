@@ -86,7 +86,7 @@ class ConversationManager():
         )
         return {
             "conversation_id": primary_key_value,
-            "title": title
+            "conversation_title": title
         }
 
     def rename_conversation(self):
