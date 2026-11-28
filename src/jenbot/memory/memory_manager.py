@@ -1,7 +1,5 @@
 from pydantic import BaseModel
 
-from jenbot.storage import queries
-
 
 class MemoryManager():
 
