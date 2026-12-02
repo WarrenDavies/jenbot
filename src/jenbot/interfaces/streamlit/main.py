@@ -59,7 +59,7 @@ orchestrator = load_orchestrator(core_config)
 
 if "conversations" not in st.session_state:
     st.session_state.conversations = (
-        orchestrator.bot.memory_manager.get_conversation_ids()
+        orchestrator.conversation_manager.get_conversation_ids()
     )
 
 conversation_changed = (
@@ -70,7 +70,7 @@ if ("messages" not in st.session_state) or conversation_changed:
 
     st.session_state.active_conversation_id = st.session_state.requested_conversation_id
 
-    messages = orchestrator.bot.memory_manager.get_recent_messages(
+    messages = orchestrator.conversation_manager.get_recent_messages(
         st.session_state.active_conversation_id,
         number_of_messages
     )
@@ -97,19 +97,31 @@ with st.sidebar:
     st.markdown("## Jenbot")
 
     if st.sidebar.button("New Chat", key=f"New Chat", use_container_width=True):
-        st.session_state.requested_conversation_id = str(uuid.uuid4())
+        new_conversation_metadata = orchestrator.create_conversation()
+        st.session_state.requested_conversation_id = new_conversation_metadata["conversation_id"]
+        st.session_state.conversations.insert(
+            0,
+            {
+                "conversation_id": new_conversation_metadata["conversation_id"],
+                "conversation_title": new_conversation_metadata["conversation_title"],
+                "latest_message_ts": datetime.datetime.now().strftime("%Y%m%d%H%M%S"),
+                "message_count": 0,
+            }
+        ) 
         st.rerun()
 
     st.markdown("### 💬 Chats")
 
     conversation_text = st.empty()
 
+    # st.write(st.session_state.conversations)
     for conversation in st.session_state.conversations:
         conversation_id = conversation["conversation_id"]
+        conversation_title = conversation["conversation_title"]
         count = conversation["message_count"]
         is_active = st.session_state.active_conversation_id == conversation_id
 
-        label = f"{'▶ ' if is_active else ''}{conversation_id} ({count})"
+        label = f"{'▶ ' if is_active else ''}{conversation_title} ({count})"
 
         if st.sidebar.button(label, key=f"btn_{conversation_id}", use_container_width=True):
             st.session_state.requested_conversation_id = conversation_id
@@ -176,11 +188,11 @@ if prompt := st.chat_input("Say something"):
                 conversation["latest_message_ts"] = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
                 break
 
-        if st.session_state.active_conversation_id != st.session_state.conversations[0]["conversation_id"]:
-            st.session_state.conversations = sorted(
-                st.session_state.conversations, 
-                key=lambda x: x['latest_message_ts'],
-                reverse=True,
-            )
+        st.session_state.conversations = sorted(
+            st.session_state.conversations, 
+            key=lambda x: x['latest_message_ts'],
+            reverse=True,
+        )
+        st.rerun()
     
 

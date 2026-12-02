@@ -37,8 +37,9 @@ bot:
     temperature: 0.8
     top_p: .9
     top_k: 40
-  memory:
+  conversation:
     max_messages_in_context: 7
+  memory: []
   tts:
     output_path: "./outputs/audio"
     generator_config:
