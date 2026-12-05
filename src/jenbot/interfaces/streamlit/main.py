@@ -97,17 +97,7 @@ with st.sidebar:
     st.markdown("## Jenbot")
 
     if st.sidebar.button("New Chat", key=f"New Chat", use_container_width=True):
-        new_conversation_metadata = orchestrator.create_conversation()
-        st.session_state.requested_conversation_id = new_conversation_metadata["conversation_id"]
-        st.session_state.conversations.insert(
-            0,
-            {
-                "conversation_id": new_conversation_metadata["conversation_id"],
-                "conversation_title": new_conversation_metadata["conversation_title"],
-                "latest_message_ts": datetime.datetime.now().strftime("%Y%m%d%H%M%S"),
-                "message_count": 0,
-            }
-        ) 
+        st.session_state.requested_conversation_id = str(uuid.uuid4())
         st.rerun()
 
     st.markdown("### 💬 Chats")
@@ -133,8 +123,29 @@ for message in st.session_state.messages:
     render_message(message, st.session_state.artifacts)
 
 
+def conversation_exists(conversation_id, conversations):
+    return any(conversation["conversation_id"] == conversation_id for conversation in conversations)
+
 
 if prompt := st.chat_input("Say something"):
+
+    if not conversation_exists(
+        st.session_state.active_conversation_id,
+        st.session_state.conversations
+    ):
+        new_conversation_metadata = orchestrator.create_conversation()
+        st.session_state.requested_conversation_id = new_conversation_metadata["conversation_id"]
+        st.session_state.active_conversation_id = new_conversation_metadata["conversation_id"]
+        st.session_state.conversations.insert(
+            0,
+            {
+                "conversation_id": new_conversation_metadata["conversation_id"],
+                "conversation_title": new_conversation_metadata["conversation_title"],
+                "latest_message_ts": datetime.datetime.now().strftime("%Y%m%d%H%M%S"),
+                "message_count": 0,
+            }
+        ) 
+
     with st.chat_message("user"):
         st.markdown(prompt)
 
