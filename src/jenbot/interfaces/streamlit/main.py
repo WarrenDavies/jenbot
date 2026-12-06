@@ -13,6 +13,31 @@ from jenbot.core.orchestrator import Orchestrator
 from jenbot.storage import queries
 
 
+st.markdown("""
+<style>
+    .stSidebar div.stButton > button {
+        background-color: None;
+        color: white;
+        border: None;
+        border-radius: 8px;
+        padding: 0px 15px;
+        align-items: left;
+
+    }
+    .stSidebar div.stButton > button > div:nth-child(1) {
+        justify-content: left;
+    }
+
+    stSidebar div.stButton > button:hover {
+        background-color: #444444;
+        border-color: #888888;
+        color: white;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
+
 def render_message(message, artifacts):
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
@@ -41,8 +66,14 @@ with open("configs/core.yaml", 'r') as stream:
 with open("configs/interface.yaml", 'r') as stream:
     interface_config = yaml.safe_load(stream)
 
+if "renaming_conversation" not in st.session_state:
+    st.session_state.renaming_conversation = None
+
+if "new_conversation_title" not in st.session_state:
+    st.session_state.new_conversation_title = None
+
 if "active_conversation_id" not in st.session_state:
-    st.session_state.active_conversation_id = str(uuid.uuid4())
+    st.session_state.active_conversation_id = "New Chat"
 
 if "requested_conversation_id" not in st.session_state:
     st.session_state.requested_conversation_id = st.session_state.active_conversation_id
@@ -88,34 +119,81 @@ if ("artifacts" not in st.session_state) or conversation_changed:
 
 
 ### render
+conversation_title = next(
+    (
+        conversation["conversation_title"]
+        for conversation in st.session_state.conversations
+        if conversation["conversation_id"] == st.session_state.active_conversation_id
+    ),
+    "New Chat"
+)
 
-st.title("Jenbot")
 
+st.title(conversation_title)
+
+def set_new_conversation_title(conversation):
+    new_title = st.session_state[
+        f"new_conversation_title_{conversation["conversation_id"]}"
+    ]
+    orchestrator.conversation_manager.rename_conversation(
+        new_title,
+        conversation["conversation_id"]
+    )
+    conversation["conversation_title"] = new_title
+    st.session_state.renaming_conversation = None
 
 with st.sidebar:
 
     st.markdown("## Jenbot")
 
     if st.sidebar.button("New Chat", key=f"New Chat", use_container_width=True):
-        st.session_state.requested_conversation_id = str(uuid.uuid4())
+        st.session_state.requested_conversation_id = "New Chat"
         st.rerun()
 
     st.markdown("### 💬 Chats")
 
     conversation_text = st.empty()
 
-    # st.write(st.session_state.conversations)
     for conversation in st.session_state.conversations:
         conversation_id = conversation["conversation_id"]
         conversation_title = conversation["conversation_title"]
         count = conversation["message_count"]
         is_active = st.session_state.active_conversation_id == conversation_id
 
-        label = f"{'▶ ' if is_active else ''}{conversation_title} ({count})"
-
-        if st.sidebar.button(label, key=f"btn_{conversation_id}", use_container_width=True):
-            st.session_state.requested_conversation_id = conversation_id
-            st.rerun()
+        
+        if st.session_state.renaming_conversation == conversation_id:
+            col1, col2, col3 = st.columns([4, 1, 1])
+            with col1:
+                key = f"new_conversation_title_{conversation_id}"
+                if key not in st.session_state:
+                    st.session_state[key] = conversation_title
+                new_title = st.text_input(
+                    "Rename conversation",
+                    label_visibility="collapsed",
+                    key=key,
+                    on_change=set_new_conversation_title,
+                    args=(conversation,)
+                )
+            with col2:
+                if st.button("✓", key=f"btn_{conversation_id}_accept"):
+                    set_new_conversation_title(conversation)
+                    st.rerun()
+            with col3:
+                if st.button(":material/close:", key=f"btn_{conversation_id}_close"):
+                    st.session_state.renaming_conversation = None
+                    st.rerun()
+        else:
+            col1, col2 = st.columns([5, 1])
+            with col1:
+                label = f"{'▶ ' if is_active else ''}{conversation_title} ({count})"
+                if st.button(label, key=f"btn_{conversation_id}", use_container_width=True):
+                    st.session_state.requested_conversation_id = conversation_id
+                    st.session_state.renaming_conversation = None
+                    st.rerun()
+            with col2:
+                if st.button("🖉", key=f"btn_{conversation_id}_rename"):
+                    st.session_state.renaming_conversation = conversation_id
+                    st.rerun()
 
 
 # Display chat messages from history on app rerun

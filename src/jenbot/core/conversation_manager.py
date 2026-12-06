@@ -89,8 +89,11 @@ class ConversationManager():
             "conversation_title": title
         }
 
-    def rename_conversation(self):
-        pass
+
+    def rename_conversation(self, new_conversation_title, conversation_id):
+        values = (new_conversation_title, conversation_id)
+        query = queries.rename_conversation()
+        self.storage_manager.data_connection.execute(query, values)
 
 
     def delete_conversation(self):
