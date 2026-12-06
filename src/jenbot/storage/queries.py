@@ -55,3 +55,13 @@ def get_conversation_artifacts():
     """
 
     return query
+
+
+def rename_conversation():
+    query = """
+        update conversations
+        set conversation_title = ?
+        where conversation_id = ?;
+    """
+
+    return query
